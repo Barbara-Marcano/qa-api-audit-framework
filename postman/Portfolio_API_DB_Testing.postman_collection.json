@@ -1,0 +1,353 @@
+{
+  "info": {
+    "_postman_id": "b31d0287-d6e2-4d32-842f-5e1b54c75dda",
+    "name": "Portfolio_API_DB_Testing",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "52380922",
+    "_collection_link": "https://go.postman.co/collection/52380922-b31d0287-d6e2-4d32-842f-5e1b54c75dda?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "01 Health Checks",
+      "item": [
+        {
+          "name": "DB Connection",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"query\": \"SELECT * FROM qa_audit_logs;\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:3000/query",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "query"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 Post Lifecycle (CRUD)",
+      "item": [
+        {
+          "name": "TC-01: Crear Nuevo Post",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "\r",
+                  "pm.test(\"Status code es 201 - Post Creado exitosamente\", function () {\r",
+                  "    pm.response.to.have.status(201);\r",
+                  "});\r",
+                  "\r",
+                  "const responseTime = pm.response.responseTime;\r",
+                  "const statusCode = pm.response.code;\r",
+                  "\r",
+                  "const sqlQuery = `INSERT INTO qa_audit_logs (test_case_name, method, endpoint, status_code, response_time, result) \r",
+                  "                  VALUES ('Crear Post Inicial', 'POST', '/posts', ${statusCode}, ${responseTime}, 'PASS');`;\r",
+                  "\r",
+                  "pm.sendRequest({\r",
+                  "    url: \"http://localhost:3000/query\",\r",
+                  "    method: 'POST',\r",
+                  "    header: { 'Content-Type': 'application/json' },\r",
+                  "    body: {\r",
+                  "        mode: 'raw',\r",
+                  "        raw: JSON.stringify({ query: sqlQuery })\r",
+                  "    }\r",
+                  "}, function (err, res) {\r",
+                  "    if (err) {\r",
+                  "        console.log(\"❌ Error al guardar en base de datos: \" + err);\r",
+                  "    } else {\r",
+                  "        console.log(\"Registro guardado en Postgres\");\r",
+                  "    }\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"title\": \"Post de prueba\",\r\n    \"body\": \"Este es el contenido del post\",\r\n    \"userId\": 1\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "https://jsonplaceholder.typicode.com/posts",
+              "protocol": "https",
+              "host": [
+                "jsonplaceholder",
+                "typicode",
+                "com"
+              ],
+              "path": [
+                "posts"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC-02: Consultar Post por ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  "\r",
+                  "const respuesta = pm.response.json();\r",
+                  "pm.test(\"El ID del post es 1\", function () {\r",
+                  "    pm.expect(respuesta.id).to.eql(1);\r",
+                  "});\r",
+                  "\r",
+                  "const responseTime = pm.response.responseTime;\r",
+                  "const statusCode = pm.response.code;\r",
+                  "const isPassed = statusCode === 200 ? 'PASS' : 'FAIL';\r",
+                  "\r",
+                  "\r",
+                  "const sqlQuery = `INSERT INTO qa_audit_logs (test_case_name, method, endpoint, status_code, response_time, result) \r",
+                  "                  VALUES ('Consultar Post ID 1', 'GET', '/posts/1', ${statusCode}, ${responseTime}, '${isPassed}');`;\r",
+                  "\r",
+                  "pm.sendRequest({\r",
+                  "    url: \"http://localhost:3000/query\",\r",
+                  "    method: 'POST',\r",
+                  "    header: { 'Content-Type': 'application/json' },\r",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ query: sqlQuery }) }\r",
+                  "}, function (err, res) {\r",
+                  "    console.log(err ? \"Error DB\" : \"GET guardado en Postgres\");\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://jsonplaceholder.typicode.com/posts/1",
+              "protocol": "https",
+              "host": [
+                "jsonplaceholder",
+                "typicode",
+                "com"
+              ],
+              "path": [
+                "posts",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC-03: Actualizar Post Existente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code es 200 - Actualización exitosa\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  "\r",
+                  "const respuesta = pm.response.json();\r",
+                  "pm.test(\"El título se actualizó correctamente\", function () {\r",
+                  "    pm.expect(respuesta.title).to.eql(\"Título Editado\");\r",
+                  "});\r",
+                  "\r",
+                  "const responseTime = pm.response.responseTime;\r",
+                  "const statusCode = pm.response.code;\r",
+                  "const isPassed = statusCode === 200 ? 'PASS' : 'FAIL';\r",
+                  "\r",
+                  "\r",
+                  "const sqlQuery = `INSERT INTO qa_audit_logs (test_case_name, method, endpoint, status_code, response_time, result) \r",
+                  "                  VALUES ('Actualizar Post ID 1', 'PUT', '/posts/1', ${statusCode}, ${responseTime}, '${isPassed}');`;\r",
+                  "\r",
+                  "pm.sendRequest({\r",
+                  "    url: \"http://localhost:3000/query\",\r",
+                  "    method: 'POST',\r",
+                  "    header: { 'Content-Type': 'application/json' },\r",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ query: sqlQuery }) }\r",
+                  "}, function (err, res) {\r",
+                  "    if (err) { console.log(\"Error en DB\"); }\r",
+                  "    else { console.log(\"PUT guardado en Postgres\"); }\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"id\": 1,\r\n    \"title\": \"Título Editado\",\r\n    \"body\": \"Cambiando el contenido para el post\",\r\n    \"userId\": 1\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "https://jsonplaceholder.typicode.com/posts/1",
+              "protocol": "https",
+              "host": [
+                "jsonplaceholder",
+                "typicode",
+                "com"
+              ],
+              "path": [
+                "posts",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC-04: Eliminar Post",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "\r",
+                  "pm.test(\"Status code es 200 - Eliminación exitosa\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  "\r",
+                  "const responseTime = pm.response.responseTime;\r",
+                  "const statusCode = pm.response.code;\r",
+                  "const isPassed = statusCode === 200 ? 'PASS' : 'FAIL';\r",
+                  "\r",
+                  "const sqlQuery = `INSERT INTO qa_audit_logs (test_case_name, method, endpoint, status_code, response_time, result) \r",
+                  "                  VALUES ('Eliminar Post ID 1', 'DELETE', '/posts/1', ${statusCode}, ${responseTime}, '${isPassed}');`;\r",
+                  "\r",
+                  "pm.sendRequest({\r",
+                  "    url: \"http://localhost:3000/query\",\r",
+                  "    method: 'POST',\r",
+                  "    header: { 'Content-Type': 'application/json' },\r",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ query: sqlQuery }) }\r",
+                  "}, function (err, res) {\r",
+                  "    if (err) { console.log(\"Error en DB\"); }\r",
+                  "    else { console.log(\"DELETE guardado en Postgres\"); }\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "https://jsonplaceholder.typicode.com/posts/1",
+              "protocol": "https",
+              "host": [
+                "jsonplaceholder",
+                "typicode",
+                "com"
+              ],
+              "path": [
+                "posts",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 Negative Testing",
+      "item": [
+        {
+          "name": "TC-05: Error 404 - Post Inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "\r",
+                  "pm.test(\"Status code es 404 - Recurso no encontrado\", function () {\r",
+                  "    pm.response.to.have.status(404);\r",
+                  "});\r",
+                  "\r",
+                  "const responseTime = pm.response.responseTime;\r",
+                  "const statusCode = pm.response.code;\r",
+                  "\r",
+                  "const sqlQuery = `INSERT INTO qa_audit_logs (test_case_name, method, endpoint, status_code, response_time, result) \r",
+                  "                  VALUES ('Test de Error (404)', 'GET', '/posts/999999', ${statusCode}, ${responseTime}, 'FAIL');`;\r",
+                  "\r",
+                  "pm.sendRequest({\r",
+                  "    url: \"http://localhost:3000/query\",\r",
+                  "    method: 'POST',\r",
+                  "    header: { 'Content-Type': 'application/json' },\r",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ query: sqlQuery }) }\r",
+                  "}, function (err, res) {\r",
+                  "    console.log(\"Error registrado en Postgres\");\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://jsonplaceholder.typicode.com/posts/999999",
+              "protocol": "https",
+              "host": [
+                "jsonplaceholder",
+                "typicode",
+                "com"
+              ],
+              "path": [
+                "posts",
+                "999999"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
